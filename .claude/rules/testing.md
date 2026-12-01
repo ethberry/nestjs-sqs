@@ -7,7 +7,7 @@ Tests are the independent check of a task: they prove the requirement, not the i
 ## Tests come from the requirement
 
 - Derive test cases from the acceptance criteria, not from the code you just wrote.
-- Each criterion maps to at least one test. When a test is impossible, do a manual check instead: record the command and its result in the plan file, say in the report why no test exists, and mark the criterion "checked manually".
+- Each criterion maps to at least one test. When a test is impossible, do a manual check instead: record the command and its result on the task's issue, say in the report why no test exists, and mark the criterion "checked manually".
 - Test behaviour at the level the requirement talks about, through the public API of the unit: an HTTP response and the stored state, an emitted event or queue message, a contract's external functions and events, a component's rendered output and form state, a package's exports. Not private methods, not a call order the requirement does not care about.
 - Expected values come from the requirement, the contract or the fixtures — never copied from what the new code returned.
 - A bug fix starts with a test that reproduces the bug and fails on the old code; then fix. Say so in the report.

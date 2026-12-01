@@ -9,9 +9,9 @@
 5. **Simplify** — KISS / DRY / YAGNI pass over the whole diff (`kiss-dry-yagni` rule). Re-run the affected checks.
 6. **Review** — the change is reviewed by someone who did not write it. Fix or answer every finding. Merge only after the reviewer approves.
 7. **Document** — knowledge notes, ADRs, `AGENTS.md` and package READMEs (`documentation` rule).
-8. **Report** — what changed, the checks run with their outcome, what is left, and every question to the user that is still unanswered (from the repository's `docs/questions.md`, asked again). Follow-ups go to the plan file, not into code. Before the turn ends, the repository's `docs/now.md` is rewritten and its other three session files are brought up to date (`documentation` rule, "The plan file").
+8. **Report** — what changed, the checks run with their outcome, what is left, and every question to the user that is still unanswered (its open `needs-decision` issue, asked again). Follow-ups are issues, not code. Before the turn ends, the issues of the work are brought up to date (`documentation` rule, "Issues: the work that is left").
 
-Problems noticed outside the task's scope are not fixed silently and not dropped: report them and add them to the plan file (a bug goes to an issue, see "Bugs are GitHub issues"). A question to the user is not dropped either when it stays unanswered (missed, scrolled away, cannot be answered yet): it goes into the repository's `docs/questions.md` with its date and is asked again (`documentation` rule, "The plan file").
+Problems noticed outside the task's scope are not fixed silently and not dropped: report them and open an issue for each (see "Bugs are GitHub issues"). A question to the user is not dropped either when it stays unanswered (missed, scrolled away, cannot be answered yet): its `needs-decision` issue stays open and it is asked again.
 
 ## Bugs are GitHub issues
 
@@ -19,8 +19,9 @@ The user's decision (2026-11-28): every known bug is a GitHub issue in the repos
 
 - A bug found in your own repository: open the issue there (`gh issue create`, label `bug`; add `security` or `needs-decision` when it applies) and send its number to the Coordinator. A bug in another repository goes to the Coordinator, who opens it at the owner.
 - A security bug never goes into the issues of a public repository (`nestjs-router-eth`, `ethberry.github.io` and the other public ones): send it to the Coordinator, who keeps it in a private repository or a security advisory.
-- The PR that fixes it says `Fixes ethberry/<repo>#<n>` (or `Fixes #<n>` in the same repository), so the merge closes it. A group issue with a checklist is ticked item by item and closed by the PR that ends it.
-- The plan file points to the issue instead of repeating its text. Opening an issue is not a go to fix it: the usual rules on who decides still apply.
+- **One bug or task, one issue** (the user's decision, 2026-11-29). No group issues with checklists: a checklist is a markdown file in git and says nothing about when and by which commit an item was done. A finding with several independent fixes becomes several issues; related issues link each other.
+- The PR that fixes it says `Fixes ethberry/<repo>#<n>` (or `Fixes #<n>` in the same repository), so the merge closes it. A PR that fixes several issues names each one.
+- Opening an issue is not a go to fix it: the usual rules on who decides still apply.
 
 ## CI minutes
 
@@ -30,7 +31,7 @@ The GitHub Actions budget of the organisation is limited and shared by all repos
 - Do not start workflows by hand and do not re-run them without the user's yes. Releases are batched: publish only what a consumer needs now.
 - Put `[skip ci]` into commit messages and the merge commit of changes that do not need CI (docs, agent rules, config without effect on the build).
 - Test workflows run only by hand (`workflow_dispatch`), by the user's decision of 2026-11-12; there are no `pull_request` or `push` triggers for tests. Do not add triggers or new jobs; changing workflow triggers is the user's decision. A production deploy on push to its branch stays as it is.
-- The CI topic is closed: it is not raised with the user and does not go into the plan file; the documentation about tests is not edited because of it.
+- The CI topic is closed: it is not raised with the user and does not go into an issue; the documentation about tests is not edited because of it.
 
 ## Commit and PR are the consequence of finished work, not its goal
 
@@ -47,7 +48,7 @@ The user's rule (2026-11-19), for every project. When something does not fit (a 
 - Find the cause first: is it our code (and whose: this repository, another package, another session's change) or the technology we use (a library, a driver, a framework default)?
 - Fix it at the one place where it belongs: the source of the wrong value, or a single normalizer at the boundary where data enters (a DTO transform, a column transformer, a driver setting). Never a second conversion in each consumer, never `if (typeof x === "string") JSON.parse(x)` sprinkled over readers.
 - If someone else's change is wrong (another session, a package), decide and put it right, in this repository at once and by a message to the owner for theirs; do not adapt our code to the mistake. Record the decision (an ADR when a reader could take the fix for a mistake).
-- A workaround the user explicitly accepts for now is recorded in the plan file with the real fix it waits for.
+- A workaround the user explicitly accepts for now is recorded in an issue with the real fix it waits for.
 
 ## Fail fast: a quick check before every slow stage
 
