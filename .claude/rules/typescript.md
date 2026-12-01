@@ -386,7 +386,7 @@ Not used any more; no new code, dependency or helper on them, and existing usage
 | yup (and `@ethberry/yup-rules*`) | zod (`@ethberry/zod-rules*`) |
 | draft-js (and `@ethberry/mui-draft-js`, `mui-inputs-draft`) | Lexical (`@ethberry/mui-lexical`, `@ethberry/mui-inputs-lexical`) |
 
-An exception is allowed only where a third-party SDK requires the retired library (for example an SDK that accepts only an ethers signer); it is listed in the repository's plan file with the reason, and is not rewritten without tests.
+An exception is allowed only where a third-party SDK requires the retired library (for example an SDK that accepts only an ethers signer); it has an issue in the repository with the reason, and is not rewritten without tests.
 
 ## Blockchain access: viem
 

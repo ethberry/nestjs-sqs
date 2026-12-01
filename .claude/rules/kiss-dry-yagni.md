@@ -12,6 +12,22 @@ The user's rule (2026-11-19): do not create new entities when what exists is eno
 - A new dependency or tool only when nothing existing can do it, and only with the user's yes.
 - No custom generators or build scripts where the standard means of the stack work (the compiler's own output, the framework's own features).
 - When choosing between options, pick the one that adds the fewest new things; "it would be nicer" is not a reason to add one.
+- **Do not create a type that is a part of an existing one.** If a function needs some fields of an entity the callers already have, it takes that entity. A caller that lacks the entity builds it from the parts it has, with a comment saying why, rather than every caller switching to a new narrower type.
+
+```text
+Bad: a new type that repeats two fields of the user
+  type MerchantScope { chainId; merchantId }
+  searchTemplates(search, scope: MerchantScope)    reads scope.chainId, scope.merchantId
+  searchTemplates(search, user)                    the admin passes its user anyway
+
+Good: the function takes the user and reads the fields it needs
+  searchTemplates(search, user: User)              reads user.chainId, user.merchantId
+  searchTemplates(search, user)                    the admin passes its user
+  searchTemplates(search, User { chainId, merchantId: merchant.id })
+                                                   the game: a merchant by API key has no user,
+                                                   so it builds one from the two fields the
+                                                   function reads (said in a comment there)
+```
 
 ## KISS
 
