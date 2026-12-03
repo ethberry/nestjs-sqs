@@ -5,7 +5,8 @@
 Never start a long-running process (anything that may take more than ~1 minute: installs, builds, test suites, batch loops over many repos, migrations) without a progress indicator the user can see.
 
 - Prefer a percentage: for batches print `[k/N, xx%] <item>` before each step.
-- Run it where the user can watch it: a Terminal panel tab (`run_in_terminal`) rather than a hidden background shell; if it must run in the background, tell the user how to watch it and report progress in percent.
+- **Only inside the sandbox (the user, 2026-12-04).** Every command runs with the Bash tool inside the agent's own sandbox. Never in a Terminal panel tab (`run_in_terminal`), never with the sandbox switched off, and never as a script started outside the sandbox: those ask the user for permission every time. A step the sandbox really cannot do (for example Docker) is asked once, as a permission prompt, and never worked around.
+- The user watches a long run through its log file. Name the log (a full path) when the run starts.
 - If no real percentage is possible, show some live indicator (step counter, elapsed time, streaming output) so it never looks hung.
 
 ## Hard rules (no exceptions, checked before every such command)
@@ -13,29 +14,25 @@ Never start a long-running process (anything that may take more than ~1 minute: 
 A visible window is not visible progress. These are violations, every time:
 
 1. **Log to a file, show an indicator.** Do not flood the console with long output. Split the stream with `tee`: the full output goes to a log file, and the console shows only a short live indicator of progress: `cmd 2>&1 | tee <log> | grep --line-buffered -E '<progress lines>'` (test counts, `[k/N]` steps, compiled / analyzed lines), or a line counter / elapsed-time heartbeat. The indicator must update while the command runs. Forbidden: `> file`, `>> file`, `&> file`, `2>&1 > file` without `tee` (nothing visible), and filters that hold the output until the end (`| tail`, `| head`, `| wc`, `| sort`, `| uniq`, `grep` without `--line-buffered`). Read the log file afterwards for details; never paste it whole into the chat.
-2. **The progress is for the user's tab, not for the agent or the chat.** The heartbeat in the tab shows the user that the run is alive; that is enough (user 2026-11-21). Do not poll the tab (`read_terminal` in a loop) and do not repeat progress in the chat (user 2026-11-19); write in the chat only when the run starts, fails, hangs or finishes. Both are useless to everyone (user 2026-11-22). The terminal tab itself does **not** tell the agent that a command ended: the agent learns it only from the waiter of rule 7, so it arms one every time.
-3. **Announce before starting.** Before the command: one line in the chat with what runs, in which tab (linked), and the expected duration.
-4. **Self-check.** Before sending the command, read it once more: is there a `tee` to a log, and a live indicator after it? Does the line write the exit code to `<log>.exit` (rule 7)? Is any rule-1 forbidden form on the long-running part? If not right, rewrite the command; do not send it.
+2. **The progress is for the log, not for the agent or the chat.** The heartbeat in the log shows the user that the run is alive; that is enough (user 2026-11-21). Do not poll the log in a loop and do not repeat progress in the chat (user 2026-11-19); write in the chat only when the run starts, fails, hangs or finishes. Both are useless to everyone (user 2026-11-22).
+3. **Announce before starting.** Before the command: one line in the chat with what runs, the log's full path, and the expected duration.
+4. **Self-check.** Before sending the command, read it once more: is there a `tee` to a log, and a live indicator after it? Is any rule-1 forbidden form on the long-running part? Does it run inside the sandbox? If not right, rewrite the command; do not send it.
 5. **A tool without its own progress** (a compiler, an analyzer, a test runner that prints only at the end) still gets an indicator: its verbose/streaming flag filtered to progress lines, or a heartbeat (elapsed seconds, every ≤ 10 s) printed next to it while it runs.
-6. **Long means the Terminal panel, not Bash.** Every command that may run longer than ~60 seconds goes to a Terminal panel tab (`run_in_terminal`) with `tee` and a live indicator. The Bash tool is forbidden for it, in every form: no foreground call with a raised `timeout`, no `run_in_background` (its output is hidden from the user), no `&` subshells, no polling loops (`for … sleep`, `until … sleep`, `wait`) inside a Bash call. The only exception is the waiter of rule 7: it does no work and only waits for the exit-code file. Always long, no estimate needed: `npm i` / `npm install` / `npm uninstall`, any build (`build`, `build:full`, `nest build`, `tsc` over a whole project, webpack), any test run (jest, playwright, hardhat, `npm t`, `test:e2e`), lint or prettier over more than a handful of files, migrations, starting an app to see whether it starts, anything over many repositories.
-7. **One wake-up per run: an exit-code file and a waiter.** It works for any command:
-   - The line typed into the tab ends by writing the exit code next to the log, whatever happens inside: `rm -f <log>.exit; bash <script>; echo $? > <log>.exit`. `<log>` is the log the script tees to, and the script exits with the real code of the work (Variants below); a pipeline typed straight into the tab would give the indicator's code instead, so even a single long command goes into a script.
-   - Right after `run_in_terminal`, start one waiter with the Bash tool and `run_in_background: true`. It wakes the agent exactly once, when the command ends or when none of its logs (`<log>` and every `<log>.*` the script writes) has changed for 10 minutes (hung; set the minutes above the longest quiet stretch of the run):
-     `L=<log>; touch "$L"; until [ -f "$L.exit" ]; do sleep 5; [ -z "$(find "$L"* -mmin -10)" ] && { echo "HUNG: $L* unchanged for 10 min"; exit 1; }; done; echo "EXIT $(cat "$L.exit")"`
-   - Then do other work or end the turn. On the wake-up, read the result once (`grep` the log, or the tab's last lines) and act: report it, fix the failure, or say it hung and stop it. Never wait for a notice without a waiter, and never use a watch that sends a message per log line (`Monitor` is for many events, not one end).
-8. **Stop on a slip.** If a long command was already sent the wrong way (Bash, hidden background, no indicator), say so in the next message before anything else, stop it, and restart it the right way. Do not let it finish quietly and report the result as if nothing happened.
+6. **Long means Bash in the background, inside the sandbox.** Every command that may run longer than ~60 seconds runs with the Bash tool and `run_in_background: true`, inside the sandbox, as `bash <script>` whose steps `tee` to the log with a live indicator. Not in a Terminal panel tab, not with a raised foreground `timeout`, not in `&` subshells, not in polling loops (`for … sleep`, `until … sleep`, `wait`). Always long, no estimate needed: `npm i` / `npm install` / `npm uninstall`, any build (`build`, `build:full`, `nest build`, `tsc` over a whole project, webpack), any test run (jest, playwright, hardhat, `npm t`, `test:e2e`), lint or prettier over more than a handful of files, migrations, starting an app to see whether it starts, anything over many repositories.
+7. **One wake-up per run.** The background Bash run itself wakes the agent once, when it ends, with its exit code; the script exits with the real code of the work (Variants below), not the indicator's. Then do other work or end the turn. On the wake-up, read the result once (`grep` the log) and act: report it, fix the failure, or stop it. Never wait without that wake-up, and never use a watch that sends a message per log line (`Monitor` is for many events, not one end). For a run that may hang, give the script its own timeout (`timeout <minutes>m <command>`).
+8. **Stop on a slip.** If a long command was already sent the wrong way (a terminal tab, outside the sandbox, a foreground Bash, no indicator), say so in the next message before anything else, stop it, and restart it the right way. Do not let it finish quietly and report the result as if nothing happened.
 
 Breaking any of these is a mistake to admit in the reply right away, not to explain away.
 
 ## How to build the indicator (works for any project and tool)
 
-The indicator lives in the terminal tab only. Do not copy it into the chat: no "500 of 8000 lines", "step 3/6" or percent lines. In the chat, say only that the run started (which tab, how long), and then that it finished, failed or hung, with the result.
+The indicator lives in the log only. Do not copy it into the chat: no "500 of 8000 lines", "step 3/6" or percent lines. In the chat, say only that the run started (which log, how long), and then that it finished, failed or hung, with the result.
 
 Below are two worked variants: one for test runs and checks, one for a release (build → publish). **Neither is mandatory.** They are examples of what has worked; if you see a better way for the task at hand (a tool's own progress bar, a `[k/N]` loop over items, a percentage from known totals, something else), do it the better way: what matters is the hard rules above, not these recipes.
 
 ### Variant 1: test runs and multi-stage checks
 
-Put the long run into a small script file (scratchpad), not a one-liner: the terminal rejects multi-line commands and some characters, and a script is reused for every re-run. Run it with `bash <script>` (an edit with `sed -i` can drop the executable bit).
+Put the long run into a small script file (scratchpad), not a one-liner: a script is reused for every re-run. Run it with `bash <script>` through the Bash tool, in the background, inside the sandbox.
 
 ```bash
 #!/usr/bin/env bash
@@ -62,14 +59,14 @@ echo "[4/4] tests"
 exit ${PIPESTATUS[0]}                                            # the tests' code, not the filter's: the waiter reports it
 ```
 
-Started from the tab as `rm -f <scratchpad>/run.log.exit; bash <script>; echo $? > <scratchpad>/run.log.exit`, with the waiter of rule 7 on `<scratchpad>/run.log`.
+Started with the Bash tool, `run_in_background: true`: `bash <script>`. Its end wakes the agent with the script's exit code (rule 7).
 
 - **Steps `[k/N]`** for a multi-stage check (quick lint/typecheck of the changed files → compile → generate → build → tests, stopping at the first failure): the user sees which stage runs.
 - **Line-count heartbeat** (`awk` with `n % K == 0` and `fflush()`) for a runner that prints a line per test or file: it shows that the run is moving, and after the first full run you know the total, so the count reads as a percentage ("4500 of about 8000 lines"). Pick `K` so a mark appears every 10–30 s.
 - **Pattern lines** next to the heartbeat: the summary (`passing` / `failing`, `Tests:`), and the names of the tests the task is about, so their result is visible without opening the log.
 - **Short quiet steps** (seconds): redirect to their own log and print only the exit code and an error count.
 - **A tool that prints nothing until the end:** a background timer next to it, `( while sleep 10; do echo "  ... $((SECONDS))s"; done ) & T=$!; <tool> ...; kill $T`.
-- **The exit code is the end marker:** the script exits with the code of the step that decides the result, and the tab line writes it to `<log>.exit`, which the waiter waits for. The waiter's hang check looks at `$LOG` and every `$LOG.*`, so per-step logs (`$LOG.build`, `$LOG.test`) count.
+- **The exit code is the end marker:** the script exits with the code of the step that decides the result, and the background run reports it when it ends.
 - Afterwards read the logs with `grep` for the failure details (`grep -nA6 "^  [0-9]+) " "$LOG.test"`); never paste a log whole into the chat.
 - A narrow run first (only the changed specs), the full run once that is green. The script's file lists are edited per task, the structure stays.
 
