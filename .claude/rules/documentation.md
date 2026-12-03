@@ -69,6 +69,11 @@ A question asked only in chat is lost when the context ends. Hard rules:
 2. **No weight filter.** Every unanswered question goes there: speed and test-cycle time, refactoring, design, tooling, dependencies, a choice between two next steps, a request from another session that needs the user's yes. "It is only an optimisation" or "it is a side remark" is not a reason to skip it.
 3. **Its own issue, never a clause.** Not a sentence inside another issue's text, not the reply text only.
 4. **Self-check before ending the turn.** Every question to the user in the reply has its `needs-decision` issue; a question asked earlier and still unanswered is asked again and its issue stays open until answered. Missing one is a mistake to admit in the reply.
+5. **Only the user's word removes `needs-decision` (the user's rule, 2026-12-03).** The label comes off when the user has answered this question, or answered an equivalent one: two issues that ask the same thing are resolved together by one answer, and the second issue's comment quotes that answer and links the issue where it was given. Neither an agent-kit rule, nor a "this is an obvious bug", nor the Coordinator, nor a parent session takes the label off or takes the issue into work. If you think a rule already settles it, say so to the user as the recommendation and wait.
+
+### `on-hold`: never touched
+
+The user's rule (2026-12-03): an issue labelled `on-hold` is not done, not started, not given to a session, not split, not prototyped and not "prepared", in any repository and by any session, the Coordinator included. Nobody but the user removes the label, in any case: not on a rule, not on an equivalent answer, not on another session's request. Mentioning it in a batch, a plan or a message as work to do is already a breach. When the user wants it done, the user removes the label or says so in chat, and only then does it become an ordinary issue.
 
 ## Architecture decision records (`docs/adr/`)
 
