@@ -2,6 +2,8 @@
 
 # Task workflow
 
+**First of all:** never change an interface between parts of the system without the user's word for that exact change. That covers a contract and everything else, a frontend and a backend, microservices, and a package and its consumers (`repository-boundaries` rule, "Interfaces between parts").
+
 1. **Start** — understand the task from the user or the reviewer. Write the acceptance criteria before writing code; if the task has none, propose them and get them confirmed. If the requirement is ambiguous, ask; do not guess.
 2. **Branch** — before the first edit, switch to a branch for the task created from the repository's base branch (`AGENTS.md` → Commands → Base branch). Without a given name use `wip-<short-topic>`.
 3. **Implement** — the smallest change that satisfies the criteria. Follow the rules. Stay inside this repository's area; what another repository must do is a message to its owner, not an edit there.

@@ -7,7 +7,18 @@
 - A major waits for approval in the Dependency Dashboard; approving it is a decision, not a routine merge. A manual version change needs the user's explicit decision and says so in the commit.
 - Exact versions in `dependencies` and `devDependencies` (`save-exact`); ranges (`^`) only in `peerDependencies`.
 - **A peer range is one `^` or `~` range, never an OR** (user decision 2026-11-19, the whole organisation): `"react": "^19.0.0"`, `"@ethberry/provider-api": "^10.1.0"`, `"class-validator": "~0.15.0"`, not `"^8.0.0 || ^9.0.0 || ^10.0.0"`. The range starts at the lowest version the package is built and tested against (its devDependency) and covers that one major (`~` narrows it to one minor). Renovate keeps peers a single range (`rangeStrategy: "replace"` for `peerDependencies` in `renovate-config`), so it no longer widens them with `||`. A new major of the peer is adopted by changing the range to the new major, which is a minor of our package (no major without the user, `packages` rule). An existing `||` range is replaced when its package is next touched.
-- The runtime is Node 26 everywhere: `.nvmrc`, `engines.node: ">=26"`, Docker images and CI `node-version`. The runtime version is changed by hand, together in all those places.
+- The runtime is Node 26 everywhere, and every repository writes it in the same form (the user, 2026-12-03):
+
+  | Where | Exactly |
+  |---|---|
+  | `.nvmrc` | `26` |
+  | `engines.node`, every `package.json` | `">=26"` |
+  | Renovate (`renovate-config`, `allowedVersions` and `constraints` for `node` and `@types/node`) | `">=26"` |
+  | Docker | `node:26`, `node:26-alpine` |
+  | CI `node-version` | `26.x` |
+  | `@types/node` | an exact `26.x.y` in `devDependencies` (`save-exact`, as every dependency) |
+
+  No other spelling (`^26`, `<27`, `24.10`, `~26`). A repository's own `renovate.json` never overrides the Node rules. The runtime version is changed by hand, together in all those places.
 - A version that is deliberately held back (a major that breaks tests, a library whose new major needs a tool we do not use) has a Renovate limit (`allowedVersions`) with a `description`, and an ADR in the repository that pins it.
 - **The lockfile is committed** (user decision 2026-11-14): no `package-lock=false` in `.npmrc`, `package-lock.json` is in the repository, and installs use `npm ci`. Exact versions in `dependencies` pin only what we declare; without a lockfile every clean install re-resolves the transitive `^` ranges of our dependencies and can pull a version published after our pins — in framework that silently installed a second `@mui/x-data-grid` through `-premium` → `-pro ^9.17.0` and broke the build. A Renovate PR updates the lockfile together with the manifests; a lockfile conflict is resolved by rebuilding it from the base branch, never by hand-editing it.
 - **A monorepo installs through npm workspaces** (user decision 2026-11-13, for every monorepo): `"workspaces"` in the root `package.json` and one `npm i` / `npm ci` at the root. `lerna bootstrap`, with or without `--hoist`, is not used; where lerna stays it only runs tasks and publishes. A hoisting bootstrap makes the install order load-bearing — a plain root `npm i` then wipes the hoisted packages and the build fails on a package that is right there in the repository.
