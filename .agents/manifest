@@ -1,5 +1,5 @@
 # Rendered kit files in this repository, with the hash of what sync wrote. Sync updates a file only while it still has that hash; a file changed here is held for manual handling. Put repository changes into .agents/rules.
-.claude/rules/documentation.md	7e1bb338a0f2c40559c25bd2174e847c1d4ca6b276c717399e67914e7426b148
+.claude/rules/documentation.md	dccbc7c9597884bee0ee5161d5d83866e1cee22ffff7ffcffe63f7777035560c
 .claude/rules/jest.md	523b094e44a1d5fa79df863b182628e0a9d08c45d461e5d62e03366bb2cabfda
 .claude/rules/kiss-dry-yagni.md	1ffbad9ffc57e6fe306578f77a161bb03250845e018076aa1b4fcecb4fd15e7f
 .claude/rules/long-running.md	9c12d497e0dc0f9205b6bcd590996c811d1d8229ff982b3bb8ab0ae62db753ca

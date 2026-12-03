@@ -115,6 +115,16 @@ The user's hard rule (2026-12-01): the work that is left lives only in GitHub is
 - Security holes and data loss are labelled `security` and named in the report every time until they are taken into work; never in a public repository's issues (`workflow` rule, "Bugs are GitHub issues").
 - Open issues in the repositories you own. A finding in a repository another session owns goes to the Coordinator, who opens it at the owner; you tell the user.
 
+### Epics
+
+The user's rule (2026-12-03, agent-kit#4): work bigger than one change is grouped in an epic, so everyone sees what each issue is for and how far the whole has come.
+
+- **What an epic is.** An issue labelled `epic`, in the repository that owns the goal. It states the goal in one sentence and what makes it done. Its parts are GitHub **sub-issues**, which may live in any repository of the organization. GitHub shows the progress (closed / total) by itself. No hand-kept checkbox lists, because they go stale.
+- **When to make one.** When a goal spans several repositories or packages, or needs several issues that only make sense together (a contracts release adopted across apps, a dependency replaced in every package, a security theme). One issue with one PR is not an epic.
+- **Every issue that belongs to an epic is attached to it when the issue is opened** (`gh api repos/<o>/<r>/issues/<epic>/sub_issues -f sub_issue_id=<issue id>`). Comments on the progress go on the child issues; the epic gets a comment only when its scope or "done when" changes.
+- **Labels on an epic.** `on-hold` and `needs-decision` work on an epic exactly as on any issue. An epic labelled `on-hold` holds all its children, whatever labels they carry. The epic body names what holds it.
+- **Closing.** The Coordinator closes an epic when every child is closed and its "done when" holds. Sessions report and plan by epic. A batch names the epic each issue serves.
+
 ## Names and keys
 
 - The company was renamed from GemUnion to EthBerry: `gemunion` becomes `ethberry` everywhere (`Gemunion` → `EthBerry`), except history (CHANGELOGs, tags, lock files, generated artifacts) and quotes of real people. External resource names (buckets, queues, secrets) change only together with the deployment.
