@@ -37,7 +37,6 @@ jobs:
         run: |
           echo "save-exact=true" > .npmrc
           echo "package-lock=false" >> .npmrc
-          echo "legacy-peer-deps=true" >> .npmrc
           echo "@ethberry:registry=https://npm.pkg.github.com/" >> .npmrc
           echo "//npm.pkg.github.com/:_authToken=$GITHUBTOKEN" >> .npmrc
           git update-index --assume-unchanged .npmrc
@@ -72,7 +71,6 @@ jobs:
         run: |
           echo "save-exact=true" > .npmrc
           echo "package-lock=false" >> .npmrc
-          echo "legacy-peer-deps=true" >> .npmrc
           git update-index --assume-unchanged .npmrc
           echo "@ethberry:registry=https://registry.npmjs.org/" >> .npmrc
           echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" >> .npmrc
