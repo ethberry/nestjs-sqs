@@ -14,7 +14,9 @@ import { SqsClient } from "./sqs.client.js";
 import { SqsContext } from "./sqs.context.js";
 
 const AWS_REGION = "elasticmq";
-const INTEGRATION_ASYNC_MS = 15_000;
+// a message arrives in well under 300 ms; the bound stays below the test timeout, so a lost message fails with its own
+// error and not with the runner's timeout
+const INTEGRATION_ASYNC_MS = 3_000;
 const ASYNC_SETTLE_MS = 200;
 const SQS_SERVICE = "SQS_SERVICE";
 const EVENT_NAME = "EVENT_NAME";

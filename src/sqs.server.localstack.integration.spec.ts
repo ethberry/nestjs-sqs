@@ -7,10 +7,9 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { ClientProxy, ClientsModule, Ctx, MessagePattern, Payload } from "@nestjs/microservices";
 import {
   CreateQueueCommand,
-  DeleteMessageBatchCommand,
+  DeleteQueueCommand,
   GetQueueUrlCommand,
   ListQueuesCommand,
-  ReceiveMessageCommand,
   SendMessageCommand,
   SQSClient,
 } from "@aws-sdk/client-sqs";
@@ -22,8 +21,11 @@ import { SqsClient } from "./sqs.client.js";
 import { SqsContext } from "./sqs.context.js";
 
 const AWS_REGION = "us-east-1";
-/** Upper bound for SQS delivery + sqs-consumer to invoke the handler (per assertion). */
-const INTEGRATION_ASYNC_MS = 15_000;
+/**
+ * Upper bound for SQS delivery + sqs-consumer to invoke the handler (per assertion). A message arrives in well under
+ * 300 ms; the bound stays below the test timeout, so a lost message fails with its own error.
+ */
+const INTEGRATION_ASYNC_MS = 3_000;
 /** Brief pause when tests only need eventual consistency, not a spy. */
 const ASYNC_SETTLE_MS = 200;
 const SQS_SERVICE = "SQS_SERVICE";
@@ -32,6 +34,11 @@ const NON_EXISTING_EVENT_NAME = "NON_EXISTING_EVENT_NAME";
 /** Object-shaped `MessagePattern` (route key is `JSON.stringify` of this value). */
 const OBJECT_PATTERN = { cmd: "sanity_object" } as const;
 const CONTEXT_SANITY_PATTERN = "CONTEXT_SANITY_PATTERN";
+/**
+ * Every run gets queues of its own, deleted in afterAll: the LocalStack container outlives a run, and a queue shared
+ * between runs would hold the messages an earlier (failed) run left.
+ */
+const RUN_ID = randomUUID().slice(0, 8);
 
 const SAMPLE_MESSAGE_ATTRIBUTES = {
   Title: {
@@ -61,34 +68,6 @@ function buildInboundSendParams(queueUrl: string, pattern: unknown, data: unknow
         }
       : {}),
   };
-}
-
-async function drainQueue(client: SQSClient, queueUrl: string): Promise<void> {
-  // FIFO (LocalStack): short polls often return no messages while the queue is non-empty, so tests must long-poll to drain.
-  const waitTimeSeconds = queueUrl.endsWith(".fifo") ? 5 : 0;
-  for (let round = 0; round < 100; round++) {
-    const out = await client.send(
-      new ReceiveMessageCommand({
-        QueueUrl: queueUrl,
-        MaxNumberOfMessages: 10,
-        WaitTimeSeconds: waitTimeSeconds,
-        VisibilityTimeout: 0,
-      }),
-    );
-    const messages = out.Messages ?? [];
-    if (messages.length === 0) {
-      return;
-    }
-    await client.send(
-      new DeleteMessageBatchCommand({
-        QueueUrl: queueUrl,
-        Entries: messages.map((m, i) => ({
-          Id: `${round}-${i}`,
-          ReceiptHandle: m.ReceiptHandle!,
-        })),
-      }),
-    );
-  }
 }
 
 async function waitForSpyCalls(spy: { mock: { calls: unknown[][] } }, count: number, timeoutMs: number): Promise<void> {
@@ -249,8 +228,8 @@ describe("SqsServer (standard queues, LocalStack)", () => {
       },
     });
     await waitForSqs(sqs);
-    consumerUrl = await ensureQueueUrl(sqs, "producer", false);
-    producerUrl = await ensureQueueUrl(sqs, "consumer", false);
+    consumerUrl = await ensureQueueUrl(sqs, `producer-${RUN_ID}`, false);
+    producerUrl = await ensureQueueUrl(sqs, `consumer-${RUN_ID}`, false);
     await configBootstrap.close();
 
     @Module({
@@ -314,6 +293,8 @@ describe("SqsServer (standard queues, LocalStack)", () => {
 
   afterAll(async () => {
     await app.close();
+    await sqs.send(new DeleteQueueCommand({ QueueUrl: consumerUrl }));
+    await sqs.send(new DeleteQueueCommand({ QueueUrl: producerUrl }));
   });
 
   it("should be defined (LocalStack, standard)", () => {
@@ -427,8 +408,8 @@ describe("SqsServer (FIFO queues, LocalStack)", () => {
       useQueueUrlAsEndpoint: false,
     });
     await waitForSqs(sqs);
-    consumerUrl = pathStyleQueueUrlForEndpoint(baseUrl, await ensureQueueUrl(sqs, "producer.fifo", true));
-    producerUrl = pathStyleQueueUrlForEndpoint(baseUrl, await ensureQueueUrl(sqs, "consumer.fifo", true));
+    consumerUrl = pathStyleQueueUrlForEndpoint(baseUrl, await ensureQueueUrl(sqs, `producer-${RUN_ID}.fifo`, true));
+    producerUrl = pathStyleQueueUrlForEndpoint(baseUrl, await ensureQueueUrl(sqs, `consumer-${RUN_ID}.fifo`, true));
     await configBootstrap.close();
 
     @Module({
@@ -495,6 +476,8 @@ describe("SqsServer (FIFO queues, LocalStack)", () => {
 
   afterAll(async () => {
     await app.close();
+    await sqs.send(new DeleteQueueCommand({ QueueUrl: consumerUrl }));
+    await sqs.send(new DeleteQueueCommand({ QueueUrl: producerUrl }));
   });
 
   it("should be defined (LocalStack, FIFO)", () => {
@@ -504,9 +487,7 @@ describe("SqsServer (FIFO queues, LocalStack)", () => {
   describe("SqsService (LocalStack, FIFO)", () => {
     let logSpy: MockInstance<SqsService["receive"]>;
 
-    beforeEach(async () => {
-      await drainQueue(sqs, consumerUrl);
-      await drainQueue(sqs, producerUrl);
+    beforeEach(() => {
       logSpy = vi.spyOn(sqsService, "receive");
     });
 
