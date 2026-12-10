@@ -1,4 +1,5 @@
 import type { Message } from "@aws-sdk/client-sqs";
+import { describe, expect, it } from "vitest";
 
 import { SqsContext } from "./sqs.context.js";
 

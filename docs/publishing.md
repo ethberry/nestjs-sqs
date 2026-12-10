@@ -4,22 +4,22 @@ How the packages of this repository are built, what goes into a published packag
 
 ## Packages
 
-| Package | Folder | tsc target |
-|---|---|---|
-| `@ethberry/nestjs-sqs` | `.` | es2022 |
+| Package                | Folder | tsc target |
+| ---------------------- | ------ | ---------- |
+| `@ethberry/nestjs-sqs` | `.`    | es2022     |
 
 ## Build
 
 - `npm run build` compiles with `tsc` into `dist/` (`prebuild` empties it). ESM: `"type": "module"`, `module`/`moduleResolution` `nodenext`, exports from `dist/index.js` with `.d.ts` and source maps.
 - Runtime: Node 26. `.nvmrc` holds the major, every `package.json` has `engines.node` `">=26"`, and the workflows use `node-version: "26.x"`; a local build or release runs under `nvm use` (the `.nvmrc` version).
 - Targets in use: es2022 (1). A package that must run in older engines is the exception, not the rule; es5 is not used (async ESM code needs ES2015+).
-- Tests, stories and test helpers are excluded from the build by the `exclude` list of each `tsconfig.json` (`*.spec.*`, `*.test.*`, `*.stories.*`, `test-utils.*`, `jest.setup.*`, `__mocks__`); tests type-check through `tsconfig.test.json` where a package has one. The `.npmignore` drops them again, so a leaked compiled spec would still not ship.
+- Tests, stories and test helpers are excluded from the build by the `exclude` list of each `tsconfig.json` (`*.spec.*`, `*.test.*`, `*.stories.*`, `test-utils.*`, `__mocks__`); tests type-check through `tsconfig.test.json` where a package has one. The `.npmignore` drops them again, so a leaked compiled spec would still not ship.
 - Not obfuscated: single-package repositories publish plain code (ADR 0001 in common-packages).
 
 ## What a published package contains
 
 - `dist/`, `README.md`, `package.json`, plus `CHANGELOG.md` / `LICENSE` where present. Nothing else.
-- The guard is the root `.npmignore`: `src`, `tsconfig*.json`, jest / storybook configs, `**/*.spec.*`, `**/*.test.*`, `**/*.stories.*`, `**/test-utils.*`, `**/__mocks__`, `.env*`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `eslint.config.mjs` and dot-files.
+- The guard is the root `.npmignore`: `src`, `tsconfig*.json`, the vitest config, `**/*.spec.*`, `**/*.test.*`, `**/*.stories.*`, `**/test-utils.*`, `**/__mocks__`, `.env*`, `AGENTS.md`, `CLAUDE.md`, `docs/`, `eslint.config.mjs` and dot-files.
 - Check before a release: `npm pack --dry-run` in a package folder lists exactly what will ship.
 
 ## Dependencies and peers

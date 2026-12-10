@@ -56,7 +56,6 @@ jobs:
         run: npm version "$BUMP" -m "[Manual release] [skip ci] %s"
 
         env:
-
           BUMP: ${{ inputs.bump }}
 
       - name: Publish to GitHub Packages

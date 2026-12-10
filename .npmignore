@@ -2,7 +2,7 @@
 /coverage
 /src
 
-/jest.config.json
+/vitest.config.ts
 /renovate.json
 /tsconfig.json
 /tsconfig.eslint.json
@@ -15,18 +15,12 @@
 **/*.spec.ts
 
 # tests, stories and their configs are not published
-jest.config.*
-jest.setup.*
-jest.environment.*
 tsconfig.test.json
-tsconfig.jest.json
 **/*.spec.*
 **/*.test.*
 **/*.stories.*
 **/test-utils.*
 **/test-globals.d.ts
-**/setup-jest.*
-**/jest.setup.*
 **/__mocks__
 .storybook
 .env

@@ -5,9 +5,9 @@ How ESLint runs in this repository: the config, the local commands, the commit h
 ## Config
 
 - One flat config, `eslint.config.mjs`. It spreads the `@ethberry/eslint-config` presets `presets/tsx.mjs` and
-  `tests/jest.mjs` (a devDependency, held on the 5.x line).
+  `tests/vitest.mjs` (a devDependency, held on the 5.x line).
 - The preset's rules cover the test files (`*.unit.spec.ts`, `*.integration.spec.ts`) too, including
-  `jest/no-focused-tests` as an error: a committed `.only` fails lint.
+  `vitest/no-focused-tests` as an error: a committed `.only` fails lint.
 - Type-aware rules read `tsconfig.eslint.json`.
 - Ignored: `**/dist`. A flat config does not read `.gitignore`: a generated folder that is not in `ignores` is linted.
 

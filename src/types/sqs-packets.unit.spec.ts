@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+
 import { isSqsServerRpcPacket, assertSqsMessageBody } from "./sqs-packets.js";
 
 describe("sqs-packets", () => {

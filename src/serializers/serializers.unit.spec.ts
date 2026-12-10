@@ -1,4 +1,5 @@
 import type { ReadPacket } from "@nestjs/microservices";
+import { describe, expect, it } from "vitest";
 
 import { SqsFifoSerializer } from "./sqs-fifo.serializer.js";
 import { SqsSerializer } from "./sqs.serializer.js";

@@ -17,7 +17,7 @@ Level 1: no dependencies on other `@ethberry/*` runtime packages. Released befor
 
 ## Gotchas
 
-- ESM only (`nodenext`, `.js` in relative imports). Jest runs with `NODE_OPTIONS=--experimental-vm-modules`.
+- ESM only (`nodenext`, `.js` in relative imports). Tests run on Vitest (`vitest.config.ts`, unplugin-swc for Nest's decorator metadata; one file at a time, the integration suites share the queue server), with explicit imports from `vitest`.
 - The version is set by the release workflow (`npm version`), not by conventional commits.
 - The committed `.env` has the local endpoints for the integration tests (`ELASTICMQ_URL`, `LOCALSTACK_URL`).
 - Dependency versions change only through Renovate.
