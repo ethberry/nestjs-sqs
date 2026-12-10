@@ -26,12 +26,12 @@ Two shapes of test pass on the wrong implementation and need extra care.
 **Persistence: the later request must not be able to recompute the result.** If the second request repeats the first one (same input, same order), a version that stores nothing gives the same answer.
 
 ```ts
-// Bad — the second request recomputes everything; passes even if nothing was stored
+// ❌ BAD — the second request recomputes everything; passes even if nothing was stored
 const first = await listTokens(merchant);
 const second = await listTokens(merchant);
 expect(second.ids).toEqual(first.ids);
 
-// Good — the second request can only succeed through what the first one stored
+// ✅ GOOD — the second request can only succeed through what the first one stored
 const created = await createTemplate(merchant, { title: "Sword" });
 const opened = await getTemplate(merchant, created.id); // no create in this request
 expect(opened.title).toEqual("Sword");
@@ -40,11 +40,11 @@ expect(opened.title).toEqual("Sword");
 **Isolation and not-found: use a value that is valid elsewhere.** A key that never existed is rejected by any implementation, including one that ignores the owner. Use a key that is real in another scope — another merchant's record, another user's token, another chain's contract — and show it works in its own.
 
 ```ts
-// Bad — id 999999 never existed; a lookup that ignores the merchant also returns 404
+// ❌ BAD — id 999999 never existed; a lookup that ignores the merchant also returns 404
 const response = await getTemplate(merchantB, 999999);
 expect(response.status).toEqual(404);
 
-// Good — the template is real for merchant A; only the per-merchant lookup rejects it for B
+// ✅ GOOD — the template is real for merchant A; only the per-merchant lookup rejects it for B
 const template = await createTemplate(merchantA, { title: "Sword" });
 const foreign = await getTemplate(merchantB, template.id);
 expect(foreign.status).toEqual(404);
@@ -104,9 +104,52 @@ The user's rule (2026-11-21): tests follow one pattern, as the application code 
 
 ## Which tests to run when
 
-- **While developing:** run only the tests the change directly touches (the changed specs, the specs of the changed contract / module / package, the shared behaviour you edited). Do not run the whole suite after every edit.
-- **Before every commit:** the final check runs the full suite of the repository (plus build, typecheck, lint), and the commit happens only when it is green. Name the full run and its result in the report and the PR.
-- **The full suite runs once per commit.** Before starting it, the fast checks are already green: typecheck and lint of the changed files and the affected specs. A full run is not a way to find a type error or a lint error. If the final check still finds something, fix it, re-run only the fast checks and the affected specs, and then the full suite once more.
+**NEVER RUN ALL THE TESTS. BEFORE A COMMIT, RUN ONLY THE TESTS YOU TOUCHED. ALL THE TESTS RUN ONLY WITH THE USER'S PERMISSION.** (The user, 2026-12-07, for every repository.)
+
+- **While developing and before a commit:** run only the tests the change touches: the specs you changed or added, and the specs of the code you changed (the spec file of the service, the controller's route spec, the contract's test file). Plus lint and typecheck of the changed files and the build of the changed package.
+- **Not** the whole suite of a package or an app "to be safe": not every e2e spec of an app because one service changed, not `npm t` at the root, not the full Playwright set.
+- **The full run** (every spec of a repository, an app or a package) runs only when the user asks for it in their own chat. A release, a merge, a reviewer, another session or this rule's own checklist is not that permission.
+- Name in the report and the PR exactly which specs ran and their result, and that the full run did not.
+
+```bash
+# ❌ BAD — one service changed, every e2e spec of three apps runs
+npm run test:e2e -- --selectProjects admin-api:e2e
+npm run test:e2e -- --selectProjects market-api:e2e
+
+# ✅ GOOD — the specs of what changed
+npm run test:e2e -- --selectProjects admin-api:e2e -- contract.e2e
+npm run test:e2e -- --selectProjects core-eth:e2e -- erc721-mint
+```
+
+## How a test run is started: the user sees its progress
+
+The user's requirement (2026-12-07): the user sees every test run's progress while it runs and can tell that it is alive, not hung. The exact commands per runner and per repository are the `run-tests` skill; read it before a run.
+
+- **Say the files first**, then run them through the repository's npm script with the exact files: `npm t -- <files>`, `npm run test:e2e -- --selectProjects <app>:e2e -- <files>`, `npm run e2e -- --project=<app> <files>`. Never the runner by name (`jest`, `node_modules/.bin/…`, `npx`).
+- **Every line reaches the log file, and the progress reaches the screen.** The first pipe is `tee <file>`. No quiet flags, no redirect into a file alone, no filter before `tee`, no `timeout` around it, no scratchpad script that runs it out of sight.
+- **In the chat, foreground**; the user moves a long run to the background himself.
+- **The reporter is set in the repository's test config**, not in the command: one line per test as it ends.
+
+### The log of a run: `tee` into a file first, filters after it
+
+The user's rule (2026-12-09): the console keeps only its last lines and drops the earlier ones; a filter without a log drops lines for good. «ты можешь выполнять grep вместе с t, проблем нету, весь лог остается в файле.»
+
+- **Every test run writes its whole output into a log file** with `2>&1 | tee <file>`, foreground or background: the file keeps every line. The chat names the file.
+- **A filter (`grep`, `tail`, `head`) may follow `tee` in the same pipe**: `tee` has already written every line to the file, and the filter only shortens what reaches the screen. A filter without `tee` in front of it loses the lines it drops for good; a failure that needs them means running the tests again. The details of a failure are read from the file.
+- **The log files live in the repository's git-ignored folder (`cache/` or the like), never in `/private/tmp` or the scratchpad** (each access there asks the user), and are deleted (`trash`) once the report names the result. None is left behind.
+
+```bash
+# ❌ BAD — out of sight, only into a file, or filtered with no tee: the dropped lines are gone when a test fails
+bash /private/tmp/…/scratchpad/check.sh          # inside: node_modules/.bin/jest src | grep -E 'PASS|FAIL'
+npm t -- src/a.spec.ts 2>&1 | tail -20
+npm t -- src/a.spec.ts > /tmp/run.log 2>&1
+npm run test:e2e -- --selectProjects core-eth:e2e -- handlers 2>&1 | grep -E "PASS|FAIL"
+
+# ✅ GOOD — said in the chat: "Running handlers, log cache/handlers.log"; tee keeps the whole run, grep only shortens the screen
+npm run test:e2e -- --selectProjects core-eth:e2e -- handlers 2>&1 | tee cache/handlers.log | grep -E "PASS|FAIL"
+grep -n -A20 "●" cache/handlers.log   # the details of a failure, from the file
+trash cache/handlers.log              # once the report has the result
+```
 
 ## Reporting results
 

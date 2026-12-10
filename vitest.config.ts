@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [swc.vite()],
   test: {
     environment: "node",
+    reporters: ["verbose"],
     include: ["src/**/*.unit.spec.ts", "src/**/*.integration.spec.ts"],
     // the integration suites share one queue server: one file at a time
     fileParallelism: false,

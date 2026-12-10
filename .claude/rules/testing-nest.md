@@ -2,6 +2,8 @@
 paths:
   - "**/*.unit-spec.ts"
   - "**/*.e2e-spec.ts"
+  - "**/*.unit.spec.ts"
+  - "**/*.e2e.spec.ts"
   - "**/test/**/*.ts"
 ---
 

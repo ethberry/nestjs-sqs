@@ -14,9 +14,10 @@ The user's rule (2026-12-03), above every other rule: no agent changes the inter
 Who does which job across a boundary is part of the interface too. For example, the Exchange takes and checks the price, and a mechanic's `printTicket` only prints the ticket.
 
 Changing an interface means adding, removing or retyping any of the above, or moving a duty from one side to the other. A bug, an audit finding, a "consistency" or "no duplicates" argument, a rule of this kit and an earlier general principle of the user's are **not** the user's word for it. Before such a change:
+
 1. open a `needs-decision` issue that names the interface, what changes on each side, and why;
 2. wait for the user's answer.
-Until the user answers, work inside the existing interface, or stop and report.
+   Until the user answers, work inside the existing interface, or stop and report.
 
 ## Self-contained
 

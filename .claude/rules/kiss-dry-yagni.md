@@ -16,23 +16,24 @@ The user's rule (2026-11-19): do not create new entities when what exists is eno
   - a new environment variable (the user's decision 2026-12-02): any new key read from `process.env` or `ConfigService`, in an app or in a package. A key that a standard or a library already defines (for example the domain list that EIP-4361 requires) is still a new variable and still needs the yes. Prefer a value the code already has or a constant.
 
   Before creating one, stop and ask the user in your own chat, through the Coordinator if you are a child session. Say what would go into it, which places would use it, and the alternative without a new package. Neither the Coordinator nor a parent session can give this yes; only the user can. Moving code into an existing package is not a new package.
+
 - No custom generators or build scripts where the standard means of the stack work (the compiler's own output, the framework's own features).
 - When choosing between options, pick the one that adds the fewest new things; "it would be nicer" is not a reason to add one.
 - **Do not create a type that is a part of an existing one.** If a function needs some fields of an entity the callers already have, it takes that entity. A caller that lacks the entity builds it from the parts it has, with a comment saying why, rather than every caller switching to a new narrower type.
 
-```text
-Bad: a new type that repeats two fields of the user
-  type MerchantScope { chainId; merchantId }
-  searchTemplates(search, scope: MerchantScope)    reads scope.chainId, scope.merchantId
-  searchTemplates(search, user)                    the admin passes its user anyway
+```ts
+// ❌ BAD — a new type that repeats two fields of the user
+interface IMerchantScope {
+  chainId: number;
+  merchantId: number;
+}
+public searchTemplates(dto: SearchDto, scope: IMerchantScope) {} // reads scope.chainId, scope.merchantId
 
-Good: the function takes the user and reads the fields it needs
-  searchTemplates(search, user: User)              reads user.chainId, user.merchantId
-  searchTemplates(search, user)                    the admin passes its user
-  searchTemplates(search, User { chainId, merchantId: merchant.id })
-                                                   the game: a merchant by API key has no user,
-                                                   so it builds one from the two fields the
-                                                   function reads (said in a comment there)
+// ✅ GOOD — the function takes the user and reads the fields it needs
+public searchTemplates(dto: SearchDto, userEntity: UserEntity) {} // reads userEntity.chainId, userEntity.merchantId
+
+// the game has no user (a merchant comes by API key), so it builds one from the two fields the function reads
+const userEntity = UserEntity.create({ chainId, merchantId: merchantEntity.id });
 ```
 
 ## KISS
@@ -40,14 +41,14 @@ Good: the function takes the user and reads the fields it needs
 Ship the smallest change that fixes the current case. Do not add a service, endpoint, helper, or abstraction for a single call site.
 
 ```ts
-// Bad — a class whose only method forwards one call
+// ❌ BAD — a class whose only method forwards one call
 class KycStatusService {
   map(snapshot: LatestVerificationSnapshot) {
     return mapClientKycVerificationStatus(snapshot);
   }
 }
 
-// Good — call the function
+// ✅ GOOD — call the function
 const status = mapClientKycVerificationStatus(snapshot);
 ```
 
@@ -71,12 +72,27 @@ An abstraction (helper, service, strategy, shared utility, move to `libs`) is al
 
 Do not add placeholders, unused fields, future-provider branches, TODO-only branches, empty strategy implementations, or flags nobody reads. Unsupported providers fail explicitly with a clear business error. Add provider-specific rules only for providers the flow supports now; add a provider extension point only when a second real provider needs different behavior. Leave an existing enum value in place when removing it would break current clients, and do not return it from new code if the flow does not produce it.
 
+## No fallbacks nobody asked for
+
+The user's rule (2026-12-05). Fallbacks and fail-safes are written only when the task asks for them.
+
+- When something is wrong, the code fails explicitly: it throws or returns a typed error.
+- No silent fallback path, no retry, no default value "just in case", no catch that swallows an error and carries on.
+- A fallback the flow needs is a requirement: it comes from the task or from the user's yes, never from habit.
+
+## Architecture stays within the task
+
+The user's rule (2026-12-05). The existing structure is not changed unless the task requires it.
+
+- Do not move, split, merge or rename modules, layers or files, and do not introduce a new pattern, when the task can be done in the structure that is there.
+- An idea for a redesign is recorded as a follow-up issue, not done along the way.
+
 ## The simplification pass
 
 During a task the change usually touches only the code it needs. The pass looks wider:
 
 1. Read the full diff against the base branch (`git diff <base>...` plus uncommitted changes) plus the functions and modules the diff touches.
-2. Look for: new code that duplicates something that already exists; helpers with one caller; parameters, fields, branches or types nothing reads; code made obsolete by the change; neighbouring code in the touched flow that can now be simpler.
+2. Look for: new code that duplicates something that already exists; helpers with one caller; parameters, fields, branches or types nothing reads; fallbacks, retries and defaults nobody asked for; structural changes the task did not need; code made obsolete by the change; neighbouring code in the touched flow that can now be simpler.
 3. Make the reductions that stay inside the task's flow. Record larger cleanups outside the flow as follow-ups instead of doing them.
 4. Re-run the checks the reductions affect. A simplification that was not re-verified is not done.
 
