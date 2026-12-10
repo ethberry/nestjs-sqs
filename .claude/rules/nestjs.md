@@ -7,7 +7,123 @@ paths:
 
 # NestJS
 
+## Services return pure entities
+
+A service method returns the entity as TypeORM loads it (with the relations it asked for), a list of entities, or `[entities, count]`. The controller returns that value unchanged.
+
+- Do not add properties to an entity that are not its columns or relations, and do not build a separate response object from it.
+- Do not widen a return type with an intersection (`Entity & { … }`), and do not cast an entity to such a type.
+- An entity interface in the shared types declares only the entity's columns and relations.
+- Data the entity already holds (a JSON column, a relation) is read by the consumer from the entity. Another entity is loaded through its own route or service.
+
+```ts
+// ❌ BAD — an extra property attached to the entity, carried by an intersection type
+public async findOne(id: number): Promise<(TokenEntity & { parents: TokenEntity[] }) | null> {
+  const tokenEntity = await this.tokenEntityRepository.findOne({ where: { id } });
+  const parents = await this.tokenEntityRepository.find({ where: { tokenId: In(parentIds) } });
+  return Object.assign(tokenEntity, { parents });
+}
+
+// ✅ GOOD
+public findOne(id: number): Promise<TokenEntity | null> {
+  return this.tokenEntityRepository.findOne({ where: { id }, relations: { template: true } });
+}
+```
+
+```ts
+// ❌ BAD — a cast to an invented type
+const { items } = eventHistoryEntity as EventHistoryEntity & { items: AssetComponentHistoryEntity[] };
+
+// ✅ GOOD — the relation the entity declares
+const { assets } = eventHistoryEntity;
+```
+
+### Interfaces hold only what is in the database
+
+An entity implements its interface, the entity is stored in the database, and the same entity goes to the frontend. So an interface property is a column or a relation, nothing else. Never invent a property for a page, a count or a computed value.
+
+```ts
+// ❌ BAD — properties that no table has
+export interface IToken extends IIdDateBase {
+  metadata: Record<string, string>;
+  parents?: IToken[];
+}
+export interface IReferralTree extends IIdDateBase {
+  levels?: IReferralProgram[];
+}
+
+// ✅ GOOD — columns and relations only
+export interface IToken extends IIdDateBase {
+  metadata: Record<string, string>;
+  template?: ITemplate;
+}
+```
+
+```ts
+// ❌ BAD — a raw row typed with an invented field
+const rows: Array<IReferralLeaderboard & { total: number }> = await this.repository.query(sql);
+
+// ✅ GOOD — the type of what the query returns, and the count from the database
+const [list, count] = await queryBuilder.getManyAndCount();
+```
+
+## Search returns what the database counted
+
+A search returns `[rows, count]` where both come from the database (`findAndCount`, `getManyAndCount`, or a `COUNT` in the same query). A list built in code and returned with its own length only pretends to be a search.
+
+```ts
+// ❌ BAD — a loop collects rows, the length pretends to be a count
+const trees: ReferralTreeEntity[] = [];
+for (const entity of entities) {
+  trees.push(await treeRepository.findDescendantsTree(entity));
+}
+return [trees, trees.length];
+
+// ✅ GOOD — the database filters, pages and counts
+return this.referralTreeEntityRepository.findAndCount({ where, skip, take });
+```
+
+## Method names
+
+Use the names the rest of the code uses: `search`, `findOne`, `findAll`, `autocomplete`, `count`. Routes are public or not by their guards, never by the method name; do not add suffixes such as `Public`.
+
+```ts
+// ❌ BAD
+public searchPublic(dto: TemplateSearchDto): Promise<[TemplateEntity[], number]> {}
+public autocompletePublic(dto: TemplateAutocompleteDto): Promise<TemplateEntity[]> {}
+
+// ✅ GOOD
+public search(dto: TemplateSearchDto): Promise<[TemplateEntity[], number]> {}
+public autocomplete(dto: TemplateAutocompleteDto): Promise<TemplateEntity[]> {}
+```
+
 ## Where validation goes
+
+Everything a route receives from the user (query, body, params beyond a plain id) comes in through a DTO class with class-validator decorators. A service called by a controller never takes an unvalidated inline object.
+
+```ts
+// ❌ BAD — merchantIds reach the query unchecked
+@Get("/")
+public search(@Query() dto: { merchantIds?: number[] }, @User() userEntity: UserEntity) {
+  return this.referralTreeService.search(dto, userEntity.wallet);
+}
+
+// ✅ GOOD — a DTO validates every field
+export class ReferralTreeSearchDto extends PaginationDto implements IReferralTreeSearchDto {
+  @ApiPropertyOptional({ type: Number, isArray: true, minimum: 1 })
+  @IsOptional()
+  @IsArray({ message: "typeMismatch" })
+  @IsInt({ each: true, message: "typeMismatch" })
+  @Min(1, { each: true, message: "rangeUnderflow" })
+  @Type(() => Number)
+  public merchantIds: Array<number>;
+}
+
+@Get("/")
+public search(@Query() dto: ReferralTreeSearchDto, @User() userEntity: UserEntity) {
+  return this.referralTreeService.search(dto, userEntity.wallet);
+}
+```
 
 - DTO validation for transport-level input checks.
 - Service-level validation for business rules that need loaded entities, ownership checks, provider resolution or current state.
@@ -77,11 +193,13 @@ async getTotalBalanceByAsset(...) { ... }
 
 - An `index.ts` (or barrel) whose **only** job is to re-export from 3rd party package when consumers can import that place directly.
 
-**Good:** 
-  - `import { Request } from "express";`
+```ts
+// ❌ BAD — a local index.ts that only forwards a package
+export { Request } from "express";
 
-**Avoid**:
-  - `export { Request } from "express";`
+// ✅ GOOD — import from the package itself
+import { Request } from "express";
+```
 
 ### Allowed
 

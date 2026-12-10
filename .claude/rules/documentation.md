@@ -6,13 +6,13 @@ Context ends; project knowledge must not. Anything whose loss would force someon
 
 ## Where things live
 
-| What | Where | Committed |
-|---|---|---|
-| What the project is, architecture, infrastructure, commands, gotchas, where the docs are | `AGENTS.md` (written by hand) | yes |
-| Lasting knowledge about the system; how every feature works, one feature per file | `docs/<topic>.md`, `docs/<feature>.md`, index in `docs/README.md` | yes |
-| Decisions a reader could take for a mistake | `docs/adr/NNNN-<title>.md` | yes |
-| Package usage for consumers | the package's `README.md` | yes |
-| Work that is left, findings outside the task's scope, follow-ups, questions for the user, input only an outside party can supply | GitHub issues of the repository that owns the work ("Issues: the work that is left" below) | — |
+| What                                                                                                                             | Where                                                                                      | Committed |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | --------- |
+| What the project is, architecture, infrastructure, commands, gotchas, where the docs are                                         | `AGENTS.md` (written by hand)                                                              | yes       |
+| Lasting knowledge about the system; how every feature works, one feature per file                                                | `docs/<topic>.md`, `docs/<feature>.md`, index in `docs/README.md`                          | yes       |
+| Decisions a reader could take for a mistake                                                                                      | `docs/adr/NNNN-<title>.md`                                                                 | yes       |
+| Package usage for consumers                                                                                                      | the package's `README.md`                                                                  | yes       |
+| Work that is left, findings outside the task's scope, follow-ups, questions for the user, input only an outside party can supply | GitHub issues of the repository that owns the work ("Issues: the work that is left" below) | —         |
 
 Do not create task-, plan- or status-files in `docs/`.
 
@@ -43,11 +43,13 @@ Update an existing note instead of creating a parallel one. A note describes the
 - **Keys and secrets.** Never write a secret. Committed test keys: describe only public, well-known ones (for example the Besu test accounts), by address and with a link to their source.
 
 ```md
-<!-- Bad: history and current values -->
+<!-- ❌ BAD — history and current values -->
+
 The form now submits raw values; until mui-form 16.1.1 it submitted the schema output.
 The throttler allows 100 requests per minute.
 
-<!-- Good: current behaviour, names only -->
+<!-- ✅ GOOD — current behaviour, names only -->
+
 A form submits the values its inputs hold; the schema only validates.
 The throttler limits come from `THROTTLE_TTL` and `THROTTLE_LIMIT`.
 ```
@@ -89,15 +91,19 @@ Status: accepted | superseded by NNNN
 Date: YYYY-MM-DD
 
 ## Context
+
 What forced the decision. Constraints, facts, numbers.
 
 ## Decision
+
 What we do.
 
 ## Alternatives
+
 What else was considered and why it was rejected.
 
 ## Consequences
+
 What becomes easier, harder, or must not be changed without revisiting this ADR.
 ```
 

@@ -3,7 +3,7 @@
     "typescript",
     "nestjs",
     "npm-workspaces",
-    "jest"
+    "vitest"
   ],
   "targets": [
     "claude"
