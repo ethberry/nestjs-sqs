@@ -1,16 +1,16 @@
 # Rendered kit files in this repository, with the hash of what sync wrote. Sync updates a file only while it still has that hash; a file changed here is held for manual handling. Put repository changes into .agents/rules.
 .claude/rules/documentation.md	7c64d1c004bd0b8622037751fb89c17c3508db191372bf2c0704f5a8290b6ffc
 .claude/rules/kiss-dry-yagni.md	143b1eff13337ffb27671dfd9dc6a2878561bc1dad9266e00249f2df43690211
-.claude/rules/long-running.md	38468bbf48013fc52cb668f7ad444be421ca6af0180409edd29fa20c5426ad94
+.claude/rules/long-running.md	65e7938884f72a8d8db11b59cb3b9115fd66918dfff6019ddb673e67c7cc6929
 .claude/rules/nestjs.md	eb9618e7d8be4fa37903d6f7b7f48db49de11abb60564e9c1bedab8323a13339
 .claude/rules/packages.md	b14d7b3d6f4b87c59bc98fbb0379096d7a715534547e90f86e4968fbba9192c3
 .claude/rules/python.md	bcab4e5a5b1c67499647d8879f734f9b1942ede1c946808cfc0c61f3d7b61028
 .claude/rules/repository-boundaries.md	7d9cfcf3b172df3b4de7b713f16bb1e88994c3549db8472169dc42ca1b5d84e1
 .claude/rules/testing-nest.md	c32525215b1b76121d70511576f02f00961d6619066b9649c557e07443c30780
-.claude/rules/testing.md	e930761a0899fcd49e523adf23063de3dfcbb24f1e14f0dcd2c6c317af093606
+.claude/rules/testing.md	d8c99d675658c6ff6bf7f5d5daf1d48bbffd638ac5815941e499865eae65f04f
 .claude/rules/typescript.md	e156d0ce7e7b9a6c3e27e00da4573088df8b43007afae8049725affb0d52ed6f
 .claude/rules/versions.md	f63ce9346dc921611febc6acb4970d62fee59471f6fe500025e289990de95c2d
 .claude/rules/vitest.md	c72388016290efe6bc6da7f24e7cf845e499098ceafa8f387debad57b2ace378
 .claude/rules/workflow.md	a85ae370e3c8abd659b6a36f8b00146b0ae30e82880103c05d37ab6e6c4ef0d8
-.claude/skills/run-checks/SKILL.md	9eb826b1a8870ac721d41ac7520ac436efe3d49053023334fc302d77b2f7c228
-.claude/skills/run-tests/SKILL.md	4531d87f1809dc41e1eb2f93476894d8d7a7e2a73641d10f0c72a6f8e7ef6694
+.claude/skills/run-checks/SKILL.md	42c0265962c1d9952b9d193f11d18e0735f3b4fd6c9e5aec4b363fec80f822a8
+.claude/skills/run-tests/SKILL.md	00787b1bbfa6c9e734d2bfa4b4131328d5ef74d788b65e88a551e4926bda2c3a

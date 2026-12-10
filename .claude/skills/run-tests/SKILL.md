@@ -28,7 +28,7 @@ npm run <test script> -- <its options> <files> 2>&1 | tee <log>  # an e2e or cha
    No quiet flags, no redirect into a file alone. The details of a failure are read from the file.
 4. **In the chat, foreground.** The output streams into the chat while it runs; the user moves a long run to the
    background himself when he wants to. The chat names the log file.
-5. **The log lives in the repository's git-ignored folder (`cache/` or the like), never in `/private/tmp` or the scratchpad**, and is deleted (`trash`) once the report names the result. None is left behind.
+5. **The log lives in the shared temp folder `/tmp/ethberry-logs/<repository>/`**, never inside a repository or the session's scratchpad, and is deleted (`trash`) once the report names the result. None is left behind.
 6. **Only the files the change touches.** The full suite (`npm t` with no files, `lerna run test`, a whole Playwright
    project) runs only when the user asks for it in his own chat (`testing` rule).
 
@@ -40,11 +40,11 @@ npm t -- src/a.spec.ts 2>&1 | tail -20            # cut: the progress is gone
 npm ci --silent && npm t                          # silent, and the full suite
 npm t -- src/a.spec.ts 2>&1 | grep -E 'PASS|FAIL' # no tee: the dropped lines are gone when a test fails
 
-# ✅ GOOD — said in the chat: "Running src/hooks/use-allowance.spec.ts, 6 tests, ~10 s, log cache/allowance.log"; then
-npm t -- src/hooks/use-allowance.spec.ts 2>&1 | tee cache/allowance.log
-npm t -- src/hooks/use-allowance.spec.ts 2>&1 | tee cache/allowance.log | grep -E "PASS|FAIL"
-grep -n -A20 "●" cache/allowance.log   # the details of a failure, from the file
-trash cache/allowance.log              # once the report has the result
+# ✅ GOOD — said in the chat: "Running src/hooks/use-allowance.spec.ts, 6 tests, ~10 s, log /tmp/ethberry-logs/framework/allowance.log"; then
+npm t -- src/hooks/use-allowance.spec.ts 2>&1 | tee /tmp/ethberry-logs/framework/allowance.log
+npm t -- src/hooks/use-allowance.spec.ts 2>&1 | tee /tmp/ethberry-logs/framework/allowance.log | grep -E "PASS|FAIL"
+grep -n -A20 "●" /tmp/ethberry-logs/framework/allowance.log   # the details of a failure, from the file
+trash /tmp/ethberry-logs/framework/allowance.log              # once the report has the result
 ```
 
 ## Per runner: the command, and what the user sees

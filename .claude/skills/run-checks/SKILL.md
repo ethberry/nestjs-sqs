@@ -38,7 +38,7 @@ timeout 10m npm run build                               # a guess that kills a s
 
 # ✅ GOOD — said in the chat: "Installing (a line per package), then the packages' build (a header per package)"
 npm ci --loglevel=http && npm run build
-npm run typecheck --workspaces 2>&1 | tee cache/typecheck.log
+npm run typecheck --workspaces 2>&1 | tee /tmp/ethberry-logs/framework/typecheck.log
 ```
 
 ## Per command: how to run it, and what the user sees

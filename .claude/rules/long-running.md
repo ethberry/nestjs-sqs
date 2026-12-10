@@ -7,15 +7,15 @@ The user's rules (2026-12-04, 2026-12-09): every command runs only inside the ag
 1. **Only inside the sandbox.** Every command runs with the Bash tool inside the sandbox. Never in a Terminal panel tab (`run_in_terminal`), never with the sandbox switched off, and never as a script started outside the sandbox, because those ask the user for permission every time. A step the sandbox really cannot do (Docker, for example) is asked once, through the permission prompt, and never worked around.
 2. **Before the start, one line in the chat:** what runs, how many steps or tests, about how long, and the log's path.
 3. **`tee` first, always.** Every run writes its whole output through `2>&1 | tee <log>`; a filter (`grep`) may follow `tee`, never stand alone. Never `> <log> 2>&1` (nothing is visible while it runs), never a bare `grep`, `tail` or `head` on the output.
-4. **The log lives in the repository's git-ignored folder** (`cache/` or the like), never in `/private/tmp` or the scratchpad: every access there asks the user («перестань запускать это в private папке»). A one-off log is trashed once the report names its result.
+4. **The log lives in the shared temp folder `/tmp/ethberry-logs/<repository>/`** (the user, 2026-12-10: «Ты можешь делать ее прям реально в temp? … пусть они все туда идут. А папку кэш тогда можно поудалять везде»), never inside a repository: no `cache/` folder and no `.gitignore` line for logs (a `cache/` pattern also hid the package folder `modules/cache` from git). Not the session's scratchpad either. A one-off log is trashed once the report names its result.
 5. **Run in parts short enough for the foreground Bash,** each part's result in the chat at once. A part that cannot be short (an install, a full build) runs with `run_in_background: true`, still through `tee`, and its result goes to the chat the moment it ends. Never a raised foreground `timeout`, `&` subshells or polling loops. The session answers every message meanwhile, and never stops a run the user is watching unless he says so.
 
 ```bash
 # ❌ BAD (2026-12-09, the EVM suite) — nothing visible while it runs, the log in /private/tmp
 npm test > /private/tmp/…/standards.log 2>&1
 
-# ✅ GOOD — said in the chat: "Running test/Exchange (84 tests, ~2 min), log cache/exchange.log"
-npm t -- test/Exchange/Exchange.spec.ts 2>&1 | tee cache/exchange.log | grep -E "passing|failing|✔|✗|[0-9]+\)"
+# ✅ GOOD — said in the chat: "Running test/Exchange (84 tests, ~2 min), log /tmp/ethberry-logs/mechanics/exchange.log"
+npm t -- test/Exchange/Exchange.spec.ts 2>&1 | tee /tmp/ethberry-logs/mechanics/exchange.log | grep -E "passing|failing|✔|✗|[0-9]+\)"
 ```
 
 6. **Stop on a slip.** A command sent the wrong way (a terminal tab, outside the sandbox, a long foreground Bash) is admitted in the next message, stopped, and restarted the right way.
