@@ -136,7 +136,7 @@ The user's rule (2026-12-09): the console keeps only its last lines and drops th
 
 - **Every test run writes its whole output into a log file** with `2>&1 | tee <file>`, foreground or background: the file keeps every line. The chat names the file.
 - **A filter (`grep`, `tail`, `head`) may follow `tee` in the same pipe**: `tee` has already written every line to the file, and the filter only shortens what reaches the screen. A filter without `tee` in front of it loses the lines it drops for good; a failure that needs them means running the tests again. The details of a failure are read from the file.
-- **The log files live in the repository's git-ignored folder (`cache/` or the like), never in `/private/tmp` or the scratchpad** (each access there asks the user), and are deleted (`trash`) once the report names the result. None is left behind.
+- **The log files live in the shared temp folder `/tmp/ethberry-logs/<repository>/`** (the user, 2026-12-10), never inside a repository and never in the session's scratchpad, and are deleted (`trash`) once the report names the result. None is left behind.
 
 ```bash
 # ❌ BAD — out of sight, only into a file, or filtered with no tee: the dropped lines are gone when a test fails
@@ -145,10 +145,10 @@ npm t -- src/a.spec.ts 2>&1 | tail -20
 npm t -- src/a.spec.ts > /tmp/run.log 2>&1
 npm run test:e2e -- --selectProjects core-eth:e2e -- handlers 2>&1 | grep -E "PASS|FAIL"
 
-# ✅ GOOD — said in the chat: "Running handlers, log cache/handlers.log"; tee keeps the whole run, grep only shortens the screen
-npm run test:e2e -- --selectProjects core-eth:e2e -- handlers 2>&1 | tee cache/handlers.log | grep -E "PASS|FAIL"
-grep -n -A20 "●" cache/handlers.log   # the details of a failure, from the file
-trash cache/handlers.log              # once the report has the result
+# ✅ GOOD — said in the chat: "Running handlers, log /tmp/ethberry-logs/framework/handlers.log"; tee keeps the whole run, grep only shortens the screen
+npm run test:e2e -- --selectProjects core-eth:e2e -- handlers 2>&1 | tee /tmp/ethberry-logs/framework/handlers.log | grep -E "PASS|FAIL"
+grep -n -A20 "●" /tmp/ethberry-logs/framework/handlers.log   # the details of a failure, from the file
+trash /tmp/ethberry-logs/framework/handlers.log              # once the report has the result
 ```
 
 ## Reporting results
