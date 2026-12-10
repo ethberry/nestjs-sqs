@@ -1,7 +1,6 @@
 # Project
 /dist
 /coverage
-/cache
 
 # IDE
 .idea
