@@ -15,13 +15,13 @@ The default **`SqsSerializer`** and **`SqsDeserializer`** work for standard queu
 
 Nest’s **Redis** and **RMQ** servers are first-party: multiplexed connections, push-style delivery, and rich metadata on the broker record. **SQS** is different by design:
 
-| Topic | Redis / RMQ (typical) | This SQS transport |
-|--------|------------------------|---------------------|
-| Delivery | Often push / subscription | **Long polling** (`sqs-consumer`) |
-| Semantics | Depends on broker | **At-least-once**; duplicates possible |
-| Request–reply | Channels / reply-to | **Two queues** + correlation **`id`** in the JSON body |
-| Ordering | Broker-specific | **Standard** = best-effort; **FIFO** = per message group (see AWS docs) |
-| Metadata | Headers / properties | **`Body`** holds the Nest packet by default; use **`SqsContext`** for raw `Message` (attributes, receipt handle, etc.) |
+| Topic         | Redis / RMQ (typical)     | This SQS transport                                                                                                     |
+| ------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Delivery      | Often push / subscription | **Long polling** (`sqs-consumer`)                                                                                      |
+| Semantics     | Depends on broker         | **At-least-once**; duplicates possible                                                                                 |
+| Request–reply | Channels / reply-to       | **Two queues** + correlation **`id`** in the JSON body                                                                 |
+| Ordering      | Broker-specific           | **Standard** = best-effort; **FIFO** = per message group (see AWS docs)                                                |
+| Metadata      | Headers / properties      | **`Body`** holds the Nest packet by default; use **`SqsContext`** for raw `Message` (attributes, receipt handle, etc.) |
 
 The Nest **API** stays familiar: `@MessagePattern` / `@EventPattern`, `ClientProxy`, and serializers—but **operational behavior** follows SQS (visibility timeout, DLQ, throttling). Plan retries and idempotency accordingly.
 

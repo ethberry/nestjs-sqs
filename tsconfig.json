@@ -17,7 +17,7 @@
     "rootDir": "./src",
     "skipLibCheck": true,
     "sourceMap": true,
-    "types": ["node", "jest"],
+    "types": ["node"],
     "strictBindCallApply": true,
     "strictFunctionTypes": true,
     "strictNullChecks": true,
@@ -36,8 +36,7 @@
     "**/test-utils.ts",
     "**/test-utils.tsx",
     "**/test-globals.d.ts",
-    "**/jest.setup.ts",
-    "**/setup-jest.ts",
-    "**/__mocks__/**"
+    "**/__mocks__/**",
+    "vitest.config.ts"
   ]
 }

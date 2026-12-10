@@ -1,5 +1,5 @@
 import typescriptRules from "@ethberry/eslint-config/presets/tsx.mjs";
-import jestRules from "@ethberry/eslint-config/tests/jest.mjs";
+import vitestRules from "@ethberry/eslint-config/tests/vitest.mjs";
 
 export default [
   {
@@ -23,5 +23,5 @@ export default [
   },
 
   ...typescriptRules,
-  ...jestRules,
+  ...vitestRules,
 ];

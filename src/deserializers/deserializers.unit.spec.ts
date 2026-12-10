@@ -1,3 +1,5 @@
+import { describe, expect, it } from "vitest";
+
 import { SqsDeserializer } from "./sqs.deserializer.js";
 import type { SqsClientInboundPacket } from "../types/index.js";
 

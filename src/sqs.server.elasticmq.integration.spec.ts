@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { jest } from "@jest/globals";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, type MockInstance, vi } from "vitest";
 import { Controller, INestApplication, Inject, Injectable, Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -236,10 +236,10 @@ describe("SqsServer (standard queues, ElasticMQ)", () => {
   });
 
   describe("SqsService (ElasticMQ, standard)", () => {
-    let logSpy: jest.Spied<SqsService["receive"]>;
+    let logSpy: MockInstance<SqsService["receive"]>;
 
     beforeEach(() => {
-      logSpy = jest.spyOn(sqsService, "receive");
+      logSpy = vi.spyOn(sqsService, "receive");
     });
 
     afterEach(() => {
@@ -420,12 +420,12 @@ describe("SqsServer (FIFO queues, ElasticMQ)", () => {
   });
 
   describe("SqsService (ElasticMQ, FIFO)", () => {
-    let logSpy: jest.Spied<SqsService["receive"]>;
+    let logSpy: MockInstance<SqsService["receive"]>;
 
     beforeEach(async () => {
       await drainQueue(sqs, consumerUrl);
       await drainQueue(sqs, producerUrl);
-      logSpy = jest.spyOn(sqsService, "receive");
+      logSpy = vi.spyOn(sqsService, "receive");
     });
 
     afterEach(() => {
