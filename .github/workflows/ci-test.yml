@@ -37,7 +37,7 @@ jobs:
       - name: Start ElasticMQ
         run: docker run -d -p 9324:9324 -v /tmp/elasticmq.conf:/opt/elasticmq.conf --name elasticmq softwaremill/elasticmq
 
-      - name: Use Node.js 24
+      - name: Use Node.js 26
         uses: actions/setup-node@v7
         with:
           node-version: "26.x"
